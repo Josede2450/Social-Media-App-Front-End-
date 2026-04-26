@@ -17,7 +17,6 @@ import {
   Users,
   ChevronDown,
   Search,
-  Flag,
 } from "lucide-react";
 import { BottomNav } from "@/components/BottomNav";
 
@@ -130,13 +129,6 @@ export default function HomePage() {
   const [isFollowing, setIsFollowing] = useState(false);
   const [checkingFollowStatus, setCheckingFollowStatus] = useState(false);
   const [creatingChat, setCreatingChat] = useState(false);
-
-  const [reportPost, setReportPost] = useState<FeedPost | null>(null);
-  const [reportReason, setReportReason] = useState("");
-  const [reporting, setReporting] = useState(false);
-
-  const [toastMessage, setToastMessage] = useState("");
-  const [toastType, setToastType] = useState<"success" | "error">("success");
 
   const formatTimeAgo = (dateString?: string) => {
     if (!dateString) return "Recently";
@@ -544,79 +536,12 @@ export default function HomePage() {
     }
   };
 
-  const showToast = (
-    message: string,
-    type: "success" | "error" = "success",
-  ) => {
-    setToastMessage(message);
-    setToastType(type);
-
-    window.setTimeout(() => {
-      setToastMessage("");
-    }, 3000);
-  };
-
-  const handleReportPost = async () => {
-    if (!reportPost) return;
-
-    const reason = reportReason.trim();
-
-    if (!reason) {
-      showToast("Please write a reason for the report.", "error");
-      return;
-    }
-
-    try {
-      setReporting(true);
-
-      const response = await fetch(
-        `http://localhost:8080/api/posts/${reportPost.id}/report?reason=${encodeURIComponent(reason)}`,
-        {
-          method: "POST",
-          credentials: "include",
-        },
-      );
-
-      if (!response.ok) {
-        if (response.status === 400) {
-          throw new Error("You already reported this post.");
-        }
-
-        throw new Error(`Could not report this post: ${response.status}`);
-      }
-
-      setReportPost(null);
-      setReportReason("");
-      showToast("Post has been reported.", "success");
-    } catch (error) {
-      console.error("Error reporting post:", error);
-      showToast(
-        error instanceof Error ? error.message : "Could not report this post.",
-        "error",
-      );
-    } finally {
-      setReporting(false);
-    }
-  };
-
   useEffect(() => {
     loadPosts();
   }, []);
 
   return (
     <div className="min-h-screen bg-[#edf4ef] pb-24">
-      {toastMessage && (
-        <div className="fixed left-1/2 top-5 z-[200] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 px-4">
-          <div
-            className={`rounded-2xl px-5 py-4 text-center text-sm font-semibold text-white shadow-xl ${
-              toastType === "success" ? "bg-emerald-500" : "bg-red-500"
-            }`}
-          >
-            {toastMessage}
-          </div>
-        </div>
-      )}
-
       <header className="sticky top-0 z-40 border-b border-gray-200 bg-white/90 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center justify-between">
@@ -761,11 +686,7 @@ export default function HomePage() {
 
                   <button
                     type="button"
-                    onClick={() => {
-                      setReportPost(post);
-                      setReportReason("");
-                    }}
-                    className="rounded-full p-2 text-gray-400 hover:bg-gray-100 hover:text-red-500"
+                    className="rounded-full p-2 text-gray-400 hover:bg-gray-100"
                   >
                     <MoreVertical className="h-5 w-5" />
                   </button>
@@ -1151,74 +1072,6 @@ export default function HomePage() {
               >
                 <MessageCircle className="h-4 w-4" />
                 {creatingChat ? "Opening..." : "Message"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {reportPost && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/40 px-4">
-          <div className="w-full max-w-md rounded-[28px] bg-white p-6 shadow-2xl">
-            <div className="mb-4 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Flag className="h-5 w-5 text-red-500" />
-                <h3 className="text-xl font-bold text-slate-900">
-                  Report Post
-                </h3>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setReportPost(null);
-                  setReportReason("");
-                }}
-                className="rounded-full p-2 text-slate-500 hover:bg-slate-100"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <p className="mb-4 text-sm text-slate-500">
-              Tell us why you want to report this post.
-            </p>
-
-            <div className="mb-4 rounded-2xl bg-slate-50 px-4 py-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                Reporting
-              </p>
-              <p className="mt-1 line-clamp-2 text-sm text-slate-700">
-                {reportPost.content}
-              </p>
-            </div>
-
-            <textarea
-              value={reportReason}
-              onChange={(e) => setReportReason(e.target.value)}
-              placeholder="Example: Spam, harassment, inappropriate content..."
-              className="min-h-[120px] w-full resize-none rounded-2xl border border-gray-200 p-4 text-sm outline-none transition focus:border-red-400"
-            />
-
-            <div className="mt-5 grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setReportPost(null);
-                  setReportReason("");
-                }}
-                className="rounded-2xl bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-200"
-              >
-                Cancel
-              </button>
-
-              <button
-                type="button"
-                onClick={handleReportPost}
-                disabled={reporting || !reportReason.trim()}
-                className="rounded-2xl bg-red-500 px-4 py-3 text-sm font-semibold text-white transition hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {reporting ? "Reporting..." : "Report"}
               </button>
             </div>
           </div>

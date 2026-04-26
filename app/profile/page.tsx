@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -71,8 +71,10 @@ export default function ProfilePage() {
 
   const [editingPost, setEditingPost] = useState<Post | null>(null);
   const [editDescription, setEditDescription] = useState("");
-  const [editContentUrl, setEditContentUrl] = useState("");
+  const [editPostImageFile, setEditPostImageFile] = useState<File | null>(null);
+  const [editPostImagePreview, setEditPostImagePreview] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
+  const editPostImageInputRef = useRef<HTMLInputElement | null>(null);
 
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [editFirstName, setEditFirstName] = useState("");
@@ -189,13 +191,15 @@ export default function ProfilePage() {
   const openEditModal = (post: Post) => {
     setEditingPost(post);
     setEditDescription(post.description || "");
-    setEditContentUrl(post.contentUrl || "");
+    setEditPostImageFile(null);
+    setEditPostImagePreview(post.contentUrl || "");
   };
 
   const closeEditModal = () => {
     setEditingPost(null);
     setEditDescription("");
-    setEditContentUrl("");
+    setEditPostImageFile(null);
+    setEditPostImagePreview("");
   };
 
   const openProfileEditModal = () => {
@@ -282,24 +286,36 @@ export default function ProfilePage() {
     }
   };
 
+  const handleSelectEditPostImage = (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setEditPostImageFile(file);
+    setEditPostImagePreview(URL.createObjectURL(file));
+  };
+
   const handleSaveEdit = async () => {
     if (!editingPost) return;
 
     try {
       setSavingEdit(true);
 
+      const formData = new FormData();
+      formData.append("title", editingPost.title || "");
+      formData.append("description", editDescription.trim());
+
+      if (editPostImageFile) {
+        formData.append("image", editPostImageFile);
+      }
+
       const response = await fetch(
         `http://localhost:8080/api/posts/${editingPost.postId}`,
         {
           method: "PUT",
           credentials: "include",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            description: editDescription,
-            contentUrl: editContentUrl,
-          }),
+          body: formData,
         },
       );
 
@@ -1176,15 +1192,37 @@ export default function ProfilePage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-semibold text-slate-700">
-                  Image URL
+                <label className="mb-2 block text-sm font-semibold text-slate-700">
+                  Post Image
                 </label>
+
+                {editPostImagePreview ? (
+                  <img
+                    src={editPostImagePreview}
+                    alt="Post preview"
+                    className="mb-3 h-[180px] w-full rounded-2xl object-cover"
+                  />
+                ) : (
+                  <div className="mb-3 flex h-[180px] w-full items-center justify-center rounded-2xl border border-dashed border-emerald-300 bg-emerald-50 text-sm font-semibold text-emerald-700">
+                    Drop or upload an image for this post
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => editPostImageInputRef.current?.click()}
+                  className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-100"
+                >
+                  <ImagePlus className="h-4 w-4" />
+                  Upload Image
+                </button>
+
                 <input
-                  type="text"
-                  value={editContentUrl}
-                  onChange={(e) => setEditContentUrl(e.target.value)}
-                  className="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-emerald-500"
-                  placeholder="https://..."
+                  ref={editPostImageInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleSelectEditPostImage}
+                  className="hidden"
                 />
               </div>
 

@@ -575,27 +575,6 @@ export default function AdminPage() {
     setEditingUser(null);
   };
 
-  const deleteUser = async (userId: number) => {
-    if (!confirm("Delete this user? This can also delete related data."))
-      return;
-
-    const res = await fetch(`http://localhost:8080/api/admin/users/${userId}`, {
-      method: "DELETE",
-      credentials: "include",
-    });
-
-    if (handleUnauthorizedAdminResponse(res)) return;
-
-    if (!res.ok) {
-      alert("Could not delete user.");
-      return;
-    }
-
-    setUsers((prev) => prev.filter((user) => user.userId !== userId));
-    setPosts((prev) => prev.filter((post) => post.userId !== userId));
-    setReports((prev) => prev.filter((report) => report.reporterId !== userId));
-  };
-
   useEffect(() => {
     checkAdminAccess();
   }, []);
@@ -1118,14 +1097,6 @@ export default function AdminPage() {
                         className="rounded-full bg-white p-2 text-violet-600 hover:bg-violet-100"
                       >
                         <Pencil className="h-5 w-5" />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => deleteUser(user.userId)}
-                        className="rounded-full bg-white p-2 text-red-500 hover:bg-red-100"
-                      >
-                        <Trash2 className="h-5 w-5" />
                       </button>
                     </div>
                   </div>
